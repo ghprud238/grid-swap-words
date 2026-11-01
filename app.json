@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Word Islands - Grid Swap Words",
+    "slug": "grid-swap-words",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./public/favicon.svg",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#0284c7",
+      "resizeMode": "contain"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.wordislands.gridswapwords"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0284c7"
+      },
+      "package": "com.wordislands.gridswapwords",
+      "targetSdkVersion": 34,
+      "permissions": [],
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "com.google.android.gms.permission.AD_ID"
+      ]
+    },
+    "web": {
+      "favicon": "./public/favicon.svg",
+      "bundler": "metro"
+    },
+    "extra": {
+      "targetAudience": ["children"],
+      "ageBands": ["6-8", "9-12"],
+      "familiesPolicyCompliant": true
+    }
+  }
+}

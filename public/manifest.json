@@ -1,0 +1,17 @@
+{
+  "short_name": "WordIslands",
+  "name": "Word Islands — Grid Swap Words",
+  "description": "An adaptive, child-directed word adventure game for ages 8-12",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192 512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#0284c7",
+  "theme_color": "#0284c7",
+  "display": "standalone",
+  "orientation": "portrait"
+}
