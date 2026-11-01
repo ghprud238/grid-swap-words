@@ -1,4 +1,5 @@
 import { Puzzle } from '../types/puzzle';
+import { ProceduralPuzzleGenerator } from '../services/puzzleGenerator';
 
 export interface DailyExpeditionTheme {
   themeName: string;
@@ -276,35 +277,17 @@ export function getDailyExpeditionForDate(dateString: string): {
   explorer: Puzzle;
   builder: Puzzle;
 } {
-  // Deterministic hash based on date string (YYYY-MM-DD)
-  let hash = 0;
-  for (let i = 0; i < dateString.length; i++) {
-    hash = (hash * 31 + dateString.charCodeAt(i)) >>> 0;
-  }
-  const themeIndex = hash % DAILY_EXPEDITIONS.length;
-  const theme = DAILY_EXPEDITIONS[themeIndex];
+  // Generate daily division puzzles deterministically seeded by date
+  const sprout = ProceduralPuzzleGenerator.generateDailyPuzzle(dateString, 'Sprout');
+  const explorer = ProceduralPuzzleGenerator.generateDailyPuzzle(dateString, 'Explorer');
+  const builder = ProceduralPuzzleGenerator.generateDailyPuzzle(dateString, 'Builder');
 
   return {
-    themeName: theme.themeName,
-    themeIcon: theme.themeIcon,
-    sprout: {
-      ...theme.sprout,
-      id: `daily-${dateString}-sprout`,
-      version: 1,
-      islandId: 'daily-expedition'
-    },
-    explorer: {
-      ...theme.explorer,
-      id: `daily-${dateString}-explorer`,
-      version: 1,
-      islandId: 'daily-expedition'
-    },
-    builder: {
-      ...theme.builder,
-      id: `daily-${dateString}-builder`,
-      version: 1,
-      islandId: 'daily-expedition'
-    }
+    themeName: explorer.title.replace(' Expedition', '') + ' Expedition',
+    themeIcon: explorer.clueIcons?.[0] || '🧭',
+    sprout,
+    explorer,
+    builder
   };
 }
 
