@@ -275,53 +275,21 @@ export const ParentDashboardModal: React.FC<ParentDashboardModalProps> = ({
 
           {activeTab === 'safety' && (
             <div className="space-y-3">
-              {/* Solution Unlock Wait Time Configurator */}
+              {/* Solution & Assistance Settings */}
               <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
-                <div className="font-bold text-slate-800 flex items-center justify-between mb-1">
-                  <span>Solution Unlock Wait Time</span>
-                  <span className="text-indigo-600 font-mono font-bold">
-                    {appState.parentSettings.solutionWaitSeconds === 0
-                      ? 'Instant'
-                      : `${appState.parentSettings.solutionWaitSeconds}s`}
-                  </span>
+                <div className="font-bold text-slate-800 mb-1 flex items-center space-x-1.5">
+                  <Sparkles size={16} className="text-amber-500" />
+                  <span>Solution & Guidance Philosophy</span>
                 </div>
-                <p className="text-slate-500 text-[11px] mb-2 leading-relaxed">
-                  How long children must try solving the puzzle on their own before the <b>View Solution</b> button unlocks:
+                <p className="text-slate-500 text-[11px] leading-relaxed">
+                  We avoid artificial timers and time pressure. Instead, children can access the <b>Guidance Hub</b> at any time to:
                 </p>
-
-                <div className="grid grid-cols-5 gap-1.5">
-                  {[
-                    { label: 'Instant', sec: 0 },
-                    { label: '30s', sec: 30 },
-                    { label: '60s', sec: 60 },
-                    { label: '90s', sec: 90 },
-                    { label: '2 min', sec: 120 }
-                  ].map(opt => {
-                    const isSelected = appState.parentSettings.solutionWaitSeconds === opt.sec;
-                    return (
-                      <button
-                        key={opt.sec}
-                        type="button"
-                        onClick={() => {
-                          const nextSettings = {
-                            ...appState.parentSettings,
-                            solutionWaitSeconds: opt.sec
-                          };
-                          const nextState = { ...appState, parentSettings: nextSettings };
-                          StorageService.saveState(nextState);
-                          onUpdateState(nextState);
-                        }}
-                        className={`py-1.5 px-1 rounded-xl text-center text-xs font-bold border transition ${
-                          isSelected
-                            ? 'bg-indigo-600 text-white border-indigo-700 shadow-sm'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <ul className="list-disc list-inside mt-2 space-y-1 text-[11px] text-slate-600">
+                  <li><b>Word Peek:</b> Peek at target words one row at a time without spoiling the rest.</li>
+                  <li><b>Next Move:</b> See the exact next recommended swap and try it on the board.</li>
+                  <li><b>Audio Clues:</b> Tap the speaker icon beside any clue to hear it spoken aloud.</li>
+                  <li><b>Ghost Guide:</b> Toggle subtle watermarks showing target positions.</li>
+                </ul>
               </div>
 
               {/* Ad Kill Switch */}

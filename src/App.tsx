@@ -284,7 +284,6 @@ export const App: React.FC = () => {
                 onPuzzleCompleted={handlePuzzleCompleted}
                 onExplainWord={setActiveWordDefinition}
                 onOpenTutorial={() => setIsTutorialOpen(true)}
-                solutionWaitSeconds={appState.parentSettings.solutionWaitSeconds}
               />
             ) : (
               <IslandSelector
@@ -334,7 +333,6 @@ export const App: React.FC = () => {
                   onPuzzleCompleted={handlePuzzleCompleted}
                   onExplainWord={setActiveWordDefinition}
                   onOpenTutorial={() => setIsTutorialOpen(true)}
-                  solutionWaitSeconds={appState.parentSettings.solutionWaitSeconds}
                 />
               </div>
             ) : (

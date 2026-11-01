@@ -101,7 +101,7 @@ export interface ParentSettings {
   soundVolume: number; // 0 to 1
   hapticsEnabled: boolean;
   showWordDefinitionsInReview: boolean;
-  solutionWaitSeconds: number; // Configurable wait time (e.g. 0, 30, 60, 90, 120 seconds) before solution unlocks
+  solutionWaitSeconds?: number;
 }
 
 export interface AppState {

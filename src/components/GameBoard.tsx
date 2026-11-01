@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import confetti from 'canvas-confetti';
-import { RotateCcw, Undo2, Lightbulb, BookOpen, ChevronUp, ChevronDown, CheckCircle2, Lock, Sparkles, HelpCircle, KeyRound, Clock } from 'lucide-react';
+import { RotateCcw, Undo2, Lightbulb, BookOpen, ChevronUp, ChevronDown, CheckCircle2, Lock, Sparkles, HelpCircle, KeyRound, Volume2, Ghost } from 'lucide-react';
 import { Puzzle, PuzzlePlayState, SpatialBand, WordDefinition } from '../types/puzzle';
 import { Tile } from './Tile';
 import { SolutionModal } from './SolutionModal';
@@ -14,7 +14,6 @@ interface GameBoardProps {
   onChangeBand?: (newBand: SpatialBand) => void;
   activeBand: SpatialBand;
   onOpenTutorial?: () => void;
-  solutionWaitSeconds?: number;
 }
 
 export const GameBoard: React.FC<GameBoardProps> = ({
@@ -24,8 +23,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   onExplainWord,
   onChangeBand,
   activeBand,
-  onOpenTutorial,
-  solutionWaitSeconds = 60
+  onOpenTutorial
 }) => {
   // Initialize puzzle play state
   const initializeState = useCallback((): PuzzlePlayState => {
@@ -56,7 +54,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   const [showDailyHintWarning, setShowDailyHintWarning] = useState<boolean>(false);
   const [inactivityNotice, setInactivityNotice] = useState<boolean>(false);
   const [showSolutionModal, setShowSolutionModal] = useState<boolean>(false);
-  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
+  const [ghostGuideEnabled, setGhostGuideEnabled] = useState<boolean>(false);
 
   // Reset state when puzzle prop changes
   useEffect(() => {
@@ -64,17 +62,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     setHintMessage(null);
     setInactivityNotice(false);
     setShowSolutionModal(false);
-    setElapsedSeconds(0);
+    setGhostGuideEnabled(false);
   }, [puzzle, initializeState]);
-
-  // Elapsed timer for solution unlock
-  useEffect(() => {
-    if (state.isCompleted) return;
-    const timer = setInterval(() => {
-      setElapsedSeconds(prev => prev + 1);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [state.isCompleted]);
 
   // Gentle inactivity cue: after 45 seconds of no moves, offer dismissible gentle cue
   useEffect(() => {
@@ -84,9 +73,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     }, 45000);
     return () => clearTimeout(timer);
   }, [state.moveCount, state.isCompleted]);
-
-  const isSolutionUnlocked = elapsedSeconds >= solutionWaitSeconds;
-  const remainingWaitSeconds = Math.max(0, solutionWaitSeconds - elapsedSeconds);
 
   // Check if a specific row matches its assigned target
   const checkRowMatch = (rowIdx: number, letters: string[]): boolean => {
@@ -116,43 +102,19 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     return { nextLocked, allLocked, newlyLockedRow };
   };
 
-  // Handle tile tap / click
-  const handleTileClick = (index: number) => {
+  // Perform swap between two arbitrary tile indices
+  const executeSwap = (fromIndex: number, toIndex: number) => {
     if (state.isCompleted) return;
 
-    const rowIdx = Math.floor(index / puzzle.columns);
-    if (state.lockedRows[rowIdx]) {
-      // Row is already completed and locked
+    const rowFrom = Math.floor(fromIndex / puzzle.columns);
+    const rowTo = Math.floor(toIndex / puzzle.columns);
+
+    if (state.lockedRows[rowFrom] || state.lockedRows[rowTo]) {
       sound.playTileSelect();
       return;
     }
 
-    // Dismiss inactivity prompt on user tap
-    if (inactivityNotice) {
-      setInactivityNotice(false);
-    }
-
-    // If no tile selected yet, select this one
-    if (state.selectedTileIndex === null) {
-      sound.playTileSelect();
-      setState(prev => ({
-        ...prev,
-        selectedTileIndex: index,
-        highlightedTiles: []
-      }));
-      return;
-    }
-
-    // If tapping the already selected tile, deselect it
-    if (state.selectedTileIndex === index) {
-      sound.playTileSelect();
-      setState(prev => ({ ...prev, selectedTileIndex: null }));
-      return;
-    }
-
-    // Two different tiles selected: execute SWAP!
-    const fromIndex = state.selectedTileIndex;
-    const toIndex = index;
+    if (inactivityNotice) setInactivityNotice(false);
 
     const nextLetters = [...state.currentLetters];
     const temp = nextLetters[fromIndex];
@@ -190,6 +152,40 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       });
       onPuzzleCompleted(nextMoveCount, state.hintsUsed, state.isAssisted);
     }
+  };
+
+  // Handle tile tap / click
+  const handleTileClick = (index: number) => {
+    if (state.isCompleted) return;
+
+    const rowIdx = Math.floor(index / puzzle.columns);
+    if (state.lockedRows[rowIdx]) {
+      sound.playTileSelect();
+      return;
+    }
+
+    if (inactivityNotice) setInactivityNotice(false);
+
+    // If no tile selected yet, select this one
+    if (state.selectedTileIndex === null) {
+      sound.playTileSelect();
+      setState(prev => ({
+        ...prev,
+        selectedTileIndex: index,
+        highlightedTiles: []
+      }));
+      return;
+    }
+
+    // If tapping the already selected tile, deselect it
+    if (state.selectedTileIndex === index) {
+      sound.playTileSelect();
+      setState(prev => ({ ...prev, selectedTileIndex: null }));
+      return;
+    }
+
+    // Two different tiles selected: execute SWAP!
+    executeSwap(state.selectedTileIndex, index);
   };
 
   // Undo previous swap
@@ -302,8 +298,19 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     executeHint();
   };
 
-  // Auto-solve action from SolutionModal
-  const handleApplySolution = () => {
+  // Text-to-Speech audio reader for clues
+  const handleSpeakClue = (text: string) => {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.9;
+      utterance.pitch = 1.05;
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
+  // Solution Hub Handlers
+  const handleApplyFullSolution = () => {
     sound.playPuzzleComplete();
     const solvedLetters = puzzle.targets.join('').split('');
     const allLocked = new Array(puzzle.rows).fill(true);
@@ -327,11 +334,75 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     onPuzzleCompleted(state.moveCount + puzzle.solutionSwaps.length, state.hintsUsed + 1, true);
   };
 
+  const handleApplySingleSwap = (fromIdx: number, toIdx: number) => {
+    executeSwap(fromIdx, toIdx);
+  };
+
+  const handleHighlightSwap = (pair: [number, number], message: string) => {
+    setState(prev => ({
+      ...prev,
+      selectedTileIndex: pair[0],
+      highlightedTiles: [pair[1]]
+    }));
+    setHintMessage(message);
+  };
+
+  const handleSolveSingleRow = (rowIdx: number) => {
+    const targetWord = puzzle.targets[rowIdx];
+    const targetChars = targetWord.split('');
+    const nextLetters = [...state.currentLetters];
+    const rowStart = rowIdx * puzzle.columns;
+
+    // For each position in this row, locate the letter from somewhere on the board and swap it in
+    for (let c = 0; c < puzzle.columns; c++) {
+      const neededChar = targetChars[c];
+      const targetPos = rowStart + c;
+
+      if (nextLetters[targetPos] !== neededChar) {
+        // Find this character anywhere on an unlocked tile
+        let foundIdx = -1;
+        for (let i = 0; i < nextLetters.length; i++) {
+          const r = Math.floor(i / puzzle.columns);
+          if (!state.lockedRows[r] && i !== targetPos && nextLetters[i] === neededChar) {
+            foundIdx = i;
+            break;
+          }
+        }
+
+        if (foundIdx !== -1) {
+          const tmp = nextLetters[targetPos];
+          nextLetters[targetPos] = nextLetters[foundIdx];
+          nextLetters[foundIdx] = tmp;
+        }
+      }
+    }
+
+    sound.playRowLock();
+    const { nextLocked, allLocked } = evaluateBoard(nextLetters, state.lockedRows);
+    nextLocked[rowIdx] = true;
+
+    setState(prev => ({
+      ...prev,
+      currentLetters: nextLetters,
+      lockedRows: nextLocked,
+      moveCount: prev.moveCount + 1,
+      isAssisted: true,
+      isCompleted: allLocked
+    }));
+
+    if (allLocked) {
+      sound.playPuzzleComplete();
+      confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+      onPuzzleCompleted(state.moveCount + 1, state.hintsUsed + 1, true);
+    }
+  };
+
   const tileSize = puzzle.columns >= 5 ? 'sm' : puzzle.columns === 4 ? 'md' : 'lg';
+  const targetLetters = puzzle.targets.join('').split('');
 
   return (
     <div className="w-full flex flex-col items-center select-none pb-6">
-      {/* Puzzle Title & Swaps Bar */}
+      {/* Puzzle Title & Swaps Counter (No Ticking Stopwatch) */}
       <div className="w-full max-w-lg px-4 pt-3 pb-2 flex items-center justify-between">
         <div>
           <div className="flex items-center space-x-2">
@@ -340,32 +411,22 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             </h2>
             {isDailyMode && (
               <span className="bg-amber-100 text-amber-800 text-[11px] font-bold px-2 py-0.5 rounded-full border border-amber-300">
-                Daily {puzzle.targets[0].length === 3 ? 'Sprout' : 'Explorer'}
+                Daily Expedition
               </span>
             )}
           </div>
           <p className="text-xs text-sky-700/80">
-            {puzzle.rows} rows • {puzzle.columns} letters each
+            {puzzle.rows} rows • Drag or tap tiles to swap
           </p>
         </div>
 
-        {/* Move Counter & Timer */}
-        <div className="text-right flex items-center space-x-3">
-          <div>
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-600">
-              Time
-            </div>
-            <div className="font-mono font-bold text-sm text-sky-800">
-              {Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, '0')}
-            </div>
+        {/* Swaps Counter with target range */}
+        <div className="text-right">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-600">
+            Swaps Taken
           </div>
-          <div>
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-600">
-              Swaps
-            </div>
-            <div className="font-display font-black text-2xl text-sky-900 leading-tight">
-              {state.moveCount}
-            </div>
+          <div className="font-display font-black text-2xl text-sky-900 leading-tight">
+            {state.moveCount}
           </div>
         </div>
       </div>
@@ -382,29 +443,46 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               <>
                 <span className="text-base animate-bounce shrink-0">👆</span>
                 <span className="leading-tight">
-                  <b>Tap any white letter tile</b> to pick it up, then tap another tile to swap!
+                  <b>Drag or tap any white letter tile</b> to swap it with another tile!
                 </span>
               </>
             ) : (
               <>
                 <span className="text-base animate-pulse shrink-0">🔄</span>
                 <span className="leading-tight">
-                  Selected tile <b>"{state.currentLetters[state.selectedTileIndex]}"</b>! Now tap any other tile to SWAP them.
+                  Selected tile <b>"{state.currentLetters[state.selectedTileIndex]}"</b>! Now tap another tile to SWAP them.
                 </span>
               </>
             )}
           </div>
 
-          {onOpenTutorial && (
+          <div className="flex items-center space-x-1.5 shrink-0 ml-2">
+            {/* Ghost Guide Toggle */}
             <button
               type="button"
-              onClick={onOpenTutorial}
-              className="text-[11px] font-bold text-sky-700 hover:text-sky-950 underline ml-2 shrink-0 flex items-center"
-              title="Open full interactive instructions"
+              onClick={() => setGhostGuideEnabled(!ghostGuideEnabled)}
+              className={`p-1.5 rounded-xl border text-[11px] font-bold flex items-center transition ${
+                ghostGuideEnabled
+                  ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs'
+                  : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+              }`}
+              title="Toggle ghost target letters on tiles"
             >
-              <HelpCircle size={13} className="mr-0.5" /> Help
+              <Ghost size={12} className="mr-1" />
+              <span>Ghost</span>
             </button>
-          )}
+
+            {onOpenTutorial && (
+              <button
+                type="button"
+                onClick={onOpenTutorial}
+                className="text-[11px] font-bold text-sky-700 hover:text-sky-950 underline flex items-center"
+                title="Open visual instructions"
+              >
+                <HelpCircle size={13} className="mr-0.5" /> Help
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -413,7 +491,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         <div className="max-w-md mx-4 mb-2 p-2.5 bg-sky-50 border border-sky-300 rounded-xl flex items-center justify-between text-xs text-sky-900 shadow-sm animate-fade-in">
           <div className="flex items-center space-x-2">
             <span>💡</span>
-            <span>Need a gentle hand? Tap <b>Hint</b> or check the row clues!</span>
+            <span>Need a gentle hand? Tap <b>Guidance</b> below to see next moves or word peeks!</span>
           </div>
           <button
             type="button"
@@ -462,13 +540,24 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                     : 'bg-white/80 border border-sky-200'
                 }`}
               >
-                {/* Row Header: Clue & Status */}
+                {/* Row Header: Clue, Speaker & Status */}
                 <div className="flex items-center justify-between mb-1.5 px-1">
                   <div className="flex items-center space-x-1.5 overflow-hidden">
                     <span className="text-lg shrink-0">{clueIcon}</span>
                     <span className="text-xs sm:text-sm font-bold text-slate-700 truncate">
                       {clueText}
                     </span>
+
+                    {/* Text-to-Speech Clue Reader */}
+                    <button
+                      type="button"
+                      onClick={() => handleSpeakClue(clueText)}
+                      className="p-1 rounded-full text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition shrink-0"
+                      title="Listen to clue"
+                    >
+                      <Volume2 size={13} />
+                    </button>
+
                     {isRevealed && (
                       <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">
                         Target: {targetWord}
@@ -503,6 +592,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                     const letter = state.currentLetters[tileIndex];
                     const isSelected = state.selectedTileIndex === tileIndex;
                     const isHighlighted = state.highlightedTiles.includes(tileIndex);
+                    const ghostLetter = ghostGuideEnabled ? targetLetters[tileIndex] : null;
 
                     return (
                       <Tile
@@ -513,7 +603,9 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                         isLocked={isRowLocked}
                         isHighlighted={isHighlighted}
                         size={tileSize}
+                        ghostLetter={ghostLetter}
                         onClick={handleTileClick}
+                        onDropSwap={executeSwap}
                       />
                     );
                   })}
@@ -524,7 +616,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         </div>
       </div>
 
-      {/* Action Controls Toolbar: Undo, Restart, Solution & Hint */}
+      {/* Action Controls Toolbar: Undo, Restart, Guidance & Solution, Hint */}
       <div className="w-full max-w-lg px-3 sm:px-4 mt-2.5 flex items-center justify-between gap-1.5 flex-wrap">
         {/* Left Actions */}
         <div className="flex items-center space-x-1.5">
@@ -553,34 +645,21 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           </button>
         </div>
 
-        {/* Right Actions: Solution & Hint */}
+        {/* Right Actions: Solution Guidance & Hint (Instant Access - No Wait Timer!) */}
         <div className="flex items-center space-x-1.5">
-          {/* Solution Button with Configurable Timer */}
-          {isSolutionUnlocked ? (
-            <button
-              type="button"
-              onClick={() => setShowSolutionModal(true)}
-              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-md transition active:scale-95 animate-bounce-short border-b-2 border-emerald-800"
-              title="View full solution and step-by-step swaps"
-            >
-              <KeyRound size={14} />
-              <span>Solution</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setHintMessage(`Try solving for ${remainingWaitSeconds} more seconds to unlock the full solution! (Wait time is configurable in Parent Settings)`);
-              }}
-              className="flex items-center space-x-1 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold border border-slate-300 transition"
-              title={`Solution unlocks in ${remainingWaitSeconds}s`}
-            >
-              <Lock size={12} className="text-slate-500" />
-              <span>Solution ({remainingWaitSeconds}s)</span>
-            </button>
-          )}
+          {/* Solution & Guidance Hub Button */}
+          <button
+            type="button"
+            disabled={state.isCompleted}
+            onClick={() => setShowSolutionModal(true)}
+            className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-md transition active:scale-95 border-b-2 border-emerald-800"
+            title="Open Solution & Guidance Hub"
+          >
+            <KeyRound size={14} />
+            <span>Guidance</span>
+          </button>
 
-          {/* Progressive Hint */}
+          {/* Progressive Hint Button */}
           <button
             type="button"
             disabled={state.isCompleted}
@@ -611,7 +690,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-40 font-bold text-[11px]"
             >
               <ChevronDown size={14} />
-              <span>Gentler (Easier)</span>
+              <span>Gentler (3×3)</span>
             </button>
             <button
               type="button"
@@ -620,19 +699,24 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-40 font-bold text-[11px]"
             >
               <ChevronUp size={14} />
-              <span>Challenging (Harder)</span>
+              <span>Challenging (4×4+)</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Solution Review Modal */}
+      {/* Solution & Guidance Hub Modal */}
       <SolutionModal
         isOpen={showSolutionModal}
         onClose={() => setShowSolutionModal(false)}
         puzzle={puzzle}
+        currentLetters={state.currentLetters}
+        lockedRows={state.lockedRows}
         isDailyMode={isDailyMode}
-        onApplySolution={handleApplySolution}
+        onApplyFullSolution={handleApplyFullSolution}
+        onApplySingleSwap={handleApplySingleSwap}
+        onHighlightSwap={handleHighlightSwap}
+        onSolveSingleRow={handleSolveSingleRow}
       />
 
       {/* Daily Challenge Hint Warning Modal */}
