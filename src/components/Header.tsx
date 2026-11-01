@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX, Shield, Smartphone, Monitor, Award, Calendar, Flower2, Compass } from 'lucide-react';
+import { Volume2, VolumeX, Shield, Smartphone, Monitor, Award, Calendar, Trophy, Compass } from 'lucide-react';
 import { UserProfile, AccessTier, SpatialBand } from '../types/puzzle';
 
 interface HeaderProps {
@@ -55,11 +55,11 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="max-w-4xl mx-auto px-3 py-2 flex items-center justify-between">
         {/* Game Logo & Brand */}
         <div className="flex items-center space-x-2">
-          <span className="text-2xl filter drop-shadow">🏝️</span>
+          <span className="text-2xl filter drop-shadow">✨</span>
           <div>
             <div className="flex items-center space-x-1.5">
               <h1 className="font-display font-bold text-lg leading-tight tracking-wide text-amber-200">
-                Word Islands
+                SpellShift
               </h1>
               {accessTier !== 'free' && (
                 <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950">
@@ -68,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </div>
             <p className="text-[11px] text-sky-200 hidden sm:block">
-              Grid Swap Words • Ages 8–12
+              Word Quest • Grid Swap Logic
             </p>
           </div>
         </div>
@@ -136,7 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Compass size={16} />
-            <span>Adventure</span>
+            <span>Word Quest</span>
           </button>
 
           <button
@@ -149,7 +149,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Calendar size={16} />
-            <span>Daily Challenge</span>
+            <span>Daily</span>
           </button>
 
           <button
@@ -162,14 +162,14 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <div className="relative flex items-center">
-              <Flower2 size={16} />
+              <Trophy size={16} />
               {gardenCount > 0 && (
-                <span className="absolute -top-1 -right-2 bg-pink-500 text-white rounded-full text-[9px] w-3.5 h-3.5 flex items-center justify-center font-bold">
+                <span className="absolute -top-1 -right-2 bg-amber-500 text-amber-950 rounded-full text-[9px] w-3.5 h-3.5 flex items-center justify-center font-bold">
                   {gardenCount}
                 </span>
               )}
             </div>
-            <span className="sm:ml-1">Word Garden</span>
+            <span className="sm:ml-1">Trophies</span>
           </button>
 
           <button
@@ -182,7 +182,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Award size={16} />
-            <span>On This Device</span>
+            <span>Profiles</span>
           </button>
         </div>
       </nav>

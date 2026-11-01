@@ -105,7 +105,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({
         <div className="grid grid-cols-3 gap-2">
           {(['Sprout', 'Explorer', 'Builder'] as const).map(div => {
             const isSelected = selectedDivision === div;
-            const subtitle = div === 'Sprout' ? '3×3 Grid' : div === 'Explorer' ? '4×4 Grid' : '4×4 Advanced';
+            const subtitle = div === 'Sprout' ? '3×3 (3 Letters)' : div === 'Explorer' ? '4×4 (4 Letters)' : '4×5 (5 Letters)';
             const icon = div === 'Sprout' ? '🌱' : div === 'Explorer' ? '🧭' : '🔨';
 
             return (

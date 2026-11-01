@@ -29,9 +29,9 @@ export const Tile: React.FC<TileProps> = ({
 
   // Responsive sizing classes
   const sizeClasses = {
-    sm: 'w-11 h-11 text-xl sm:w-12 sm:h-12 sm:text-2xl',
-    md: 'w-13 h-13 text-2xl sm:w-16 sm:h-16 sm:text-3xl',
-    lg: 'w-15 h-15 text-3xl sm:w-18 sm:h-18 sm:text-4xl'
+    sm: 'w-10 h-10 text-lg sm:w-11 sm:h-11 sm:text-xl md:w-12 md:h-12 md:text-2xl',
+    md: 'w-12 h-12 text-xl sm:w-14 sm:h-14 sm:text-2xl md:w-15 md:h-15 md:text-3xl',
+    lg: 'w-14 h-14 text-2xl sm:w-16 sm:h-16 sm:text-3xl md:w-18 md:h-18 md:text-4xl'
   }[size];
 
   let stateClasses = 'bg-white text-slate-800 border-b-4 border-slate-300 shadow-md hover:bg-slate-50 active:translate-y-1 active:border-b-0 cursor-pointer';

@@ -14,6 +14,8 @@ interface GameBoardProps {
   onChangeBand?: (newBand: SpatialBand) => void;
   activeBand: SpatialBand;
   onOpenTutorial?: () => void;
+  currentWordLength?: 3 | 4 | 5;
+  onChangeWordLength?: (len: 3 | 4 | 5) => void;
 }
 
 export const GameBoard: React.FC<GameBoardProps> = ({
@@ -23,7 +25,9 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   onExplainWord,
   onChangeBand,
   activeBand,
-  onOpenTutorial
+  onOpenTutorial,
+  currentWordLength,
+  onChangeWordLength
 }) => {
   // Initialize puzzle play state
   const initializeState = useCallback((): PuzzlePlayState => {
@@ -526,7 +530,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           {Array.from({ length: puzzle.rows }).map((_, rowIdx) => {
             const isRowLocked = state.lockedRows[rowIdx];
             const clueText = puzzle.clues[rowIdx];
-            const clueIcon = puzzle.clueIcons?.[rowIdx] || '💡';
             const targetWord = puzzle.targets[rowIdx];
             const isRevealed = state.revealedTargets[rowIdx];
             const definition = puzzle.definitions?.[rowIdx];
@@ -540,11 +543,13 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                     : 'bg-white/80 border border-sky-200'
                 }`}
               >
-                {/* Row Header: Clue, Speaker & Status */}
+                {/* Row Header: Row badge, Clue, Speaker & Status (NO giveaway icons!) */}
                 <div className="flex items-center justify-between mb-1.5 px-1">
                   <div className="flex items-center space-x-1.5 overflow-hidden">
-                    <span className="text-lg shrink-0">{clueIcon}</span>
-                    <span className="text-xs sm:text-sm font-bold text-slate-700 truncate">
+                    <span className="text-[10px] font-black uppercase tracking-wider bg-sky-200/90 text-sky-900 px-2 py-0.5 rounded-md shrink-0">
+                      Row {rowIdx + 1}
+                    </span>
+                    <span className="text-xs sm:text-sm font-bold text-slate-800 truncate">
                       {clueText}
                     </span>
 
@@ -678,8 +683,33 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         </div>
       </div>
 
-      {/* Manual Difficulty Controls */}
-      {!isDailyMode && onChangeBand && (
+      {/* Word Length / Difficulty Controls */}
+      {!isDailyMode && onChangeWordLength ? (
+        <div className="w-full max-w-lg px-3 sm:px-4 mt-3 flex items-center justify-between text-xs text-sky-900 bg-white/95 p-2.5 rounded-2xl border border-sky-200 shadow-sm">
+          <span className="font-bold flex items-center space-x-1 text-slate-700">
+            <span>Word Grid:</span>
+          </span>
+          <div className="flex items-center space-x-1.5 bg-sky-100 p-1 rounded-xl">
+            {([3, 4, 5] as const).map(len => {
+              const active = (currentWordLength || puzzle.columns) === len;
+              return (
+                <button
+                  key={len}
+                  type="button"
+                  onClick={() => onChangeWordLength(len)}
+                  className={`px-3 py-1 rounded-lg font-bold text-xs transition ${
+                    active
+                      ? 'bg-sky-600 text-white shadow-xs'
+                      : 'text-sky-800 hover:bg-sky-200/60'
+                  }`}
+                >
+                  {len} Letters
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : !isDailyMode && onChangeBand ? (
         <div className="w-full max-w-lg px-4 mt-3 flex items-center justify-between text-xs text-sky-800 bg-sky-50/80 p-2 rounded-xl border border-sky-200">
           <span className="font-semibold">Puzzle Size:</span>
           <div className="flex items-center space-x-1">
@@ -703,7 +733,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             </button>
           </div>
         </div>
-      )}
+      ) : null}
 
       {/* Solution & Guidance Hub Modal */}
       <SolutionModal

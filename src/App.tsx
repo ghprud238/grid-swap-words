@@ -4,13 +4,14 @@ import { StorageService } from './services/storage';
 import { sound } from './utils/sound';
 import { AdaptiveEngine } from './services/adaptiveEngine';
 import { TUTORIAL_PUZZLE, ADVENTURE_PUZZLES, GARDEN_DECORATIONS } from './data/puzzles';
+import { ProceduralPuzzleGenerator } from './services/puzzleGenerator';
 
 // Components
 import { Header } from './components/Header';
 import { GameBoard } from './components/GameBoard';
 import { IslandSelector } from './components/IslandSelector';
 import { DailyChallengeModal } from './components/DailyChallengeModal';
-import { WordGarden } from './components/WordGarden';
+import { TrophyShowcase } from './components/TrophyShowcase';
 import { LeaderboardModal } from './components/LeaderboardModal';
 import { TutorialModal } from './components/TutorialModal';
 import { WordExplainerModal } from './components/WordExplainerModal';
@@ -24,7 +25,11 @@ export const App: React.FC = () => {
   const [appState, setAppState] = useState<AppState>(StorageService.loadState);
   const [activeTab, setActiveTab] = useState<'adventure' | 'daily' | 'garden' | 'leaderboard'>('adventure');
   const [adventureView, setAdventureView] = useState<'play' | 'map'>('play');
-  const [currentPuzzle, setCurrentPuzzle] = useState<Puzzle>(TUTORIAL_PUZZLE);
+  const [currentLevel, setCurrentLevel] = useState<number>(1);
+  const [currentWordLength, setCurrentWordLength] = useState<3 | 4 | 5>(4);
+  const [currentPuzzle, setCurrentPuzzle] = useState<Puzzle>(() =>
+    ProceduralPuzzleGenerator.generateChallengePuzzle(1, 4)
+  );
 
   // Active Daily Mode play
   const [isDailyPlaying, setIsDailyPlaying] = useState<boolean>(false);
@@ -168,7 +173,14 @@ export const App: React.FC = () => {
     });
   };
 
-  // Next Puzzle action from Victory Modal
+  // Handler: Change Word Length
+  const handleWordLengthChange = (len: 3 | 4 | 5) => {
+    setCurrentWordLength(len);
+    const nextPuzzle = ProceduralPuzzleGenerator.generateChallengePuzzle(currentLevel, len);
+    setCurrentPuzzle(nextPuzzle);
+  };
+
+  // Next Puzzle action from Victory Modal (generates next challenge immediately!)
   const handleNextPuzzle = () => {
     setVictoryData(prev => ({ ...prev, isOpen: false }));
 
@@ -177,7 +189,9 @@ export const App: React.FC = () => {
       setDailyPuzzle(null);
       setActiveTab('daily');
     } else {
-      const next = AdaptiveEngine.selectNextPuzzle(ADVENTURE_PUZZLES, activeProfile);
+      const nextLevel = currentLevel + 1;
+      setCurrentLevel(nextLevel);
+      const next = ProceduralPuzzleGenerator.generateChallengePuzzle(nextLevel, currentWordLength);
       setCurrentPuzzle(next);
       setAdventureView('play');
     }
@@ -281,6 +295,8 @@ export const App: React.FC = () => {
                 isDailyMode={false}
                 activeBand={activeProfile.activeSpatialBand}
                 onChangeBand={handleChangeBand}
+                currentWordLength={currentWordLength}
+                onChangeWordLength={handleWordLengthChange}
                 onPuzzleCompleted={handlePuzzleCompleted}
                 onExplainWord={setActiveWordDefinition}
                 onOpenTutorial={() => setIsTutorialOpen(true)}
@@ -346,13 +362,13 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 3: WORD GARDEN */}
+        {/* TAB 3: TROPHY ALBUM (Clean, Non-Confusing Progression) */}
         {activeTab === 'garden' && (
-          <WordGarden
+          <TrophyShowcase
             profile={activeProfile}
-            dailyEntries={appState.dailyEntries}
-            onUpdateGardenLayout={handleUpdateGardenLayout}
-            onContinueAdventure={() => {
+            totalPuzzlesSolved={activeProfile.totalPuzzlesSolved}
+            currentLevel={currentLevel}
+            onBackToGame={() => {
               setActiveTab('adventure');
               setAdventureView('play');
             }}

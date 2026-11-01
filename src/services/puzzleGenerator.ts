@@ -1,6 +1,6 @@
-import { Puzzle, WordDefinition } from '../types/puzzle';
+import type { Puzzle, WordDefinition } from '../types/puzzle';
 
-// Simple deterministic PRNG (Mulberry32)
+// Deterministic PRNG (Mulberry32)
 export class SeededPRNG {
   private state: number;
 
@@ -8,7 +8,6 @@ export class SeededPRNG {
     this.state = seed >>> 0;
   }
 
-  // Returns number in [0, 1)
   public next(): number {
     this.state = (this.state + 0x6D2B79F5) >>> 0;
     let t = Math.imul(this.state ^ (this.state >>> 15), 1 | this.state);
@@ -16,18 +15,15 @@ export class SeededPRNG {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
-  // Returns integer in [min, max] inclusive
   public nextInt(min: number, max: number): number {
     return Math.floor(this.next() * (max - min + 1)) + min;
   }
 
-  // Pick random element from array
   public pick<T>(arr: T[]): T {
     const idx = Math.floor(this.next() * arr.length);
     return arr[idx];
   }
 
-  // Shuffle array copy deterministically
   public shuffle<T>(arr: T[]): T[] {
     const copy = [...arr];
     for (let i = copy.length - 1; i > 0; i--) {
@@ -50,123 +46,140 @@ export function hashStringToSeed(str: string): number {
 export interface CuratedWordItem {
   word: string;
   theme: string;
-  clue: string;
-  clueIcon: string;
+  clue: string; // Text clue only — NO giveaway icons!
   partOfSpeech: string;
   definition: string;
   exampleSentence: string;
   kidHint: string;
 }
 
-// Curated Kid-Safe Word Bank with phonics & reading levels appropriate for 8-12
+// 3-LETTER WORDS (Text clues without visual giveaways)
 export const CURATED_WORDS_3: CuratedWordItem[] = [
-  // Animals
-  { word: 'CAT', theme: 'Animals', clue: 'Furry pet that meows and purrs', clueIcon: '🐱', partOfSpeech: 'noun', definition: 'A small domestic mammal with whiskers and soft fur.', exampleSentence: 'The sleepy cat took a warm nap on the rug.', kidHint: 'Likes curling up in sunny spots!' },
-  { word: 'DOG', theme: 'Animals', clue: 'Playful pet that wags its tail', clueIcon: '🐶', partOfSpeech: 'noun', definition: 'A loyal four-legged pet known for barking and fetching.', exampleSentence: 'Our dog dashed excitedly across the grassy park.', kidHint: 'Known as a loyal best friend!' },
-  { word: 'FOX', theme: 'Animals', clue: 'Clever wild animal with a bushy tail', clueIcon: '🦊', partOfSpeech: 'noun', definition: 'A smart carnivorous mammal with a pointed snout and reddish fur.', exampleSentence: 'A nimble fox trotted silently through autumn leaves.', kidHint: 'Famous for being clever and quick!' },
-  { word: 'OWL', theme: 'Animals', clue: 'Night bird known for saying whoo', clueIcon: '🦉', partOfSpeech: 'noun', definition: 'A nocturnal bird of prey with large eyes and silent wings.', exampleSentence: 'The wise owl hooted gently from an oak branch.', kidHint: 'Turns its head almost all the way around!' },
-  { word: 'BEE', theme: 'Garden', clue: 'Striped flyer making sweet honey', clueIcon: '🐝', partOfSpeech: 'noun', definition: 'A flying insect that gathers nectar and makes honeycomb.', exampleSentence: 'A fuzzy bee hovered over the clover blossom.', kidHint: 'Yellow and black striped pollinator!' },
-  { word: 'ANT', theme: 'Garden', clue: 'Tiny insect carrying heavy leaves', clueIcon: '🐜', partOfSpeech: 'noun', definition: 'A small insect that lives in big underground colonies.', exampleSentence: 'The little ant lifted a crumb twice its size.', kidHint: 'Super strong team worker!' },
-  { word: 'FLY', theme: 'Garden', clue: 'Quick winged bug zipping around', clueIcon: '🪰', partOfSpeech: 'noun', definition: 'A small winged insect with remarkable aerial speed.', exampleSentence: 'The swift fly darted across the garden patio.', kidHint: 'Has multifaceted eyes and two wings!' },
-  { word: 'PIG', theme: 'Farm', clue: 'Pink farm animal that loves mud', clueIcon: '🐷', partOfSpeech: 'noun', definition: 'A stout farm animal with a curly tail and flat snout.', exampleSentence: 'The playful pig splashed happily in cool mud.', kidHint: 'Says oink and has a curly tail!' },
-  { word: 'COW', theme: 'Farm', clue: 'Gentle grazer giving fresh milk', clueIcon: '🐮', partOfSpeech: 'noun', definition: 'A domesticated bovine animal that eats grass.', exampleSentence: 'The dairy cow chewed clover in the sunny meadow.', kidHint: 'Says moo in the pasture!' },
-  { word: 'HEN', theme: 'Farm', clue: 'Feathered bird that lays eggs', clueIcon: '🐔', partOfSpeech: 'noun', definition: 'A female bird, especially a domestic chicken.', exampleSentence: 'The speckled hen clucked beside the barn.', kidHint: 'Wakes up early on the farm!' },
-  // Nature & Weather
-  { word: 'SUN', theme: 'Sky', clue: 'Bright star lighting up our day', clueIcon: '☀️', partOfSpeech: 'noun', definition: 'The radiant star that illuminates and warms Earth.', exampleSentence: 'The morning sun peeked over the ocean horizon.', kidHint: 'Rises in the east every day!' },
-  { word: 'SKY', theme: 'Sky', clue: 'Great blue dome above our heads', clueIcon: '🌌', partOfSpeech: 'noun', definition: 'The atmosphere visible from the surface of the earth.', exampleSentence: 'Fluffy white clouds drifted in the blue sky.', kidHint: 'Filled with stars at night!' },
-  { word: 'FOG', theme: 'Sky', clue: 'Thick mist resting on the ground', clueIcon: '🌫️', partOfSpeech: 'noun', definition: 'A cloud of tiny water droplets hanging low to the ground.', exampleSentence: 'Morning fog shrouded the silent harbor boats.', kidHint: 'Feels like walking through a cloud!' },
-  { word: 'SEA', theme: 'Ocean', clue: 'Vast blue body of salty water', clueIcon: '🌊', partOfSpeech: 'noun', definition: 'A huge continuous expanse of saltwater on Earth.', exampleSentence: 'Dolphins leaped gracefully over the open sea.', kidHint: 'Covers over 70 percent of our planet!' },
-  { word: 'BAY', theme: 'Ocean', clue: 'Curving coastal inlet with calm water', clueIcon: '🏝️', partOfSpeech: 'noun', definition: 'A broad inlet of the sea where land curves inward.', exampleSentence: 'Sailboats anchored safely inside the quiet bay.', kidHint: 'Sheltered from stormy open ocean waves!' },
-  { word: 'OAR', theme: 'Ocean', clue: 'Wooden paddle used to row boats', clueIcon: '🛶', partOfSpeech: 'noun', definition: 'A long pole with a flat blade used to row a boat.', exampleSentence: 'He dipped the wooden oar smoothly into the water.', kidHint: 'Dip and pull to glide through the water!' },
-  // Items & Music
-  { word: 'HAT', theme: 'Items', clue: 'Worn on your head for sun shade', clueIcon: '👒', partOfSpeech: 'noun', definition: 'A shaped covering for the head worn for warmth or shade.', exampleSentence: 'She adjusted her straw hat against the sunshine.', kidHint: 'Great for protecting your face at the beach!' },
-  { word: 'CAP', theme: 'Items', clue: 'Snug headwear with a front visor', clueIcon: '🧢', partOfSpeech: 'noun', definition: 'A close-fitting hat, often with a brim for baseball.', exampleSentence: 'The pitcher tilted his cap before throwing the ball.', kidHint: 'Baseball players wear this on the field!' },
-  { word: 'JAM', theme: 'Music', clue: 'Playing fun music with friends', clueIcon: '🎸', partOfSpeech: 'verb', definition: 'To improvise and play music rhythmically together.', exampleSentence: 'The guitarists jammed around the beach fire.', kidHint: 'Making cheerful sounds together!' },
-  { word: 'TAP', theme: 'Music', clue: 'Rhythmic strike with toes or hands', clueIcon: '👞', partOfSpeech: 'verb', definition: 'To strike lightly with a quick rhythmic sound.', exampleSentence: 'She tapped her toes in time with the song.', kidHint: 'A lively dance with clicking shoes!' },
-  { word: 'BOX', theme: 'Items', clue: 'Square container holding treasures', clueIcon: '📦', partOfSpeech: 'noun', definition: 'A rigid rectangular container with flat sides.', exampleSentence: 'We unlocked the wooden box to find shiny shells.', kidHint: 'Great for storing art supplies!' }
+  { word: 'CAT', theme: 'Animals', clue: 'Furry feline pet that purrs and catches mice', partOfSpeech: 'noun', definition: 'A small domestic mammal with soft fur, sharp whiskers, and retractable claws.', exampleSentence: 'The sleepy cat curled up on the sunny rug.', kidHint: 'Likes chasing string and curling in sunbeams!' },
+  { word: 'DOG', theme: 'Animals', clue: 'Loyal four-legged companion known for wagging its tail', partOfSpeech: 'noun', definition: 'A domesticated canine mammal loved as a faithful companion.', exampleSentence: 'Our dog dashed across the open park to catch the ball.', kidHint: 'Known as a human’s most loyal best friend!' },
+  { word: 'FOX', theme: 'Animals', clue: 'Clever wild animal with rusty fur and a bushy tail', partOfSpeech: 'noun', definition: 'A cunning wild mammal with a pointed muzzle and reddish coat.', exampleSentence: 'A nimble fox trotted silently through the fallen leaves.', kidHint: 'Famous in fables for its quick wit and cleverness!' },
+  { word: 'OWL', theme: 'Animals', clue: 'Nocturnal bird of prey that hunts silently at night', partOfSpeech: 'noun', definition: 'A bird with large forward-facing eyes that hunts in twilight.', exampleSentence: 'The wise owl perched silently on an oak branch.', kidHint: 'Can rotate its head nearly all the way around!' },
+  { word: 'BEE', theme: 'Nature', clue: 'Striped flying pollinator that gathers sweet nectar', partOfSpeech: 'noun', definition: 'A winged insect that makes honey and lives in a structured hive.', exampleSentence: 'A fuzzy bee buzzed from blossom to blossom.', kidHint: 'Yellow and black striped flyer that helps plants grow!' },
+  { word: 'ANT', theme: 'Nature', clue: 'Tiny hardworking insect that lives in underground colonies', partOfSpeech: 'noun', definition: 'A social insect known for building elaborate subterranean tunnels.', exampleSentence: 'The tiny ant lifted a crumb many times its own weight.', kidHint: 'Can carry objects up to fifty times its body weight!' },
+  { word: 'SUN', theme: 'Sky', clue: 'The radiant star that illuminates and warms our planet', partOfSpeech: 'noun', definition: 'The massive glowing celestial body at the center of our solar system.', exampleSentence: 'The morning sun rose warmly above the horizon.', kidHint: 'Rises in the east and sets in the west!' },
+  { word: 'SKY', theme: 'Sky', clue: 'The vast atmospheric expanse visible above our heads', partOfSpeech: 'noun', definition: 'The region of the atmosphere surrounding the earth.', exampleSentence: 'Fluffy white clouds drifted slowly across the azure sky.', kidHint: 'Fills with brilliant constellations at night!' },
+  { word: 'FOG', theme: 'Sky', clue: 'A dense mist of water droplets hovering near the ground', partOfSpeech: 'noun', definition: 'A thick cloud of moisture suspended close to the earth’s surface.', exampleSentence: 'Morning fog shrouded the silent coastal bay.', kidHint: 'Makes everything look mysterious and soft!' },
+  { word: 'SEA', theme: 'Water', clue: 'A vast expanse of continuous saltwater on the globe', partOfSpeech: 'noun', definition: 'A large interconnected body of salty water covering earth.', exampleSentence: 'Dolphins leaped gracefully over the open sea.', kidHint: 'Covers more than seventy percent of our planet!' },
+  { word: 'BAY', theme: 'Water', clue: 'A calm coastal inlet where land curves gently inward', partOfSpeech: 'noun', definition: 'A sheltered indentation of the shoreline where boats anchor.', exampleSentence: 'Fishing boats rested safely inside the emerald bay.', kidHint: 'Protected from rough open ocean waves!' },
+  { word: 'OAR', theme: 'Water', clue: 'A wooden paddle used to row and propel small boats', partOfSpeech: 'noun', definition: 'A long pole with a flat wooden blade used in rowing.', exampleSentence: 'The rower dipped the wooden oar smoothly into the water.', kidHint: 'Used in pairs to glide canoes and rowboats forward!' },
+  { word: 'HAT', theme: 'Items', clue: 'Shaped headwear worn for shade or style', partOfSpeech: 'noun', definition: 'A covering for the head with a brim or crown.', exampleSentence: 'She adjusted her straw hat against the midday sun.', kidHint: 'Keeps sunshine off your forehead and cheeks!' },
+  { word: 'CAP', theme: 'Items', clue: 'Snug-fitting hat with a front visor used in baseball', partOfSpeech: 'noun', definition: 'A close-fitting head covering, typically with a peak.', exampleSentence: 'The pitcher tilted his cap before throwing the strike.', kidHint: 'Athletes wear this with their team logo!' },
+  { word: 'JAM', theme: 'Music', clue: 'To play music together informally with friends', partOfSpeech: 'verb', definition: 'To improvise music spontaneously in a group.', exampleSentence: 'The musicians jammed together around the evening campfire.', kidHint: 'Making rhythmic tunes just for the fun of playing!' },
+  { word: 'TAP', theme: 'Music', clue: 'To strike a surface lightly with rhythmic sound', partOfSpeech: 'verb', definition: 'A light rhythmic percussion sound made by feet or hands.', exampleSentence: 'He tapped his toes in time with the lively rhythm.', kidHint: 'A lively style of dance using clicking metal shoes!' },
+  { word: 'BOX', theme: 'Items', clue: 'A rigid rectangular container for storing treasures', partOfSpeech: 'noun', definition: 'A container with flat sides and a lid or opening.', exampleSentence: 'We unlocked the wooden box to discover old island maps.', kidHint: 'Made of wood, cardboard, or metal!' },
+  { word: 'ICE', theme: 'Nature', clue: 'Water frozen solid into crystal-clear cold blocks', partOfSpeech: 'noun', definition: 'Water frozen into the solid state at low temperature.', exampleSentence: 'Glaciers of ancient ice carved deep mountain valleys.', kidHint: 'Melts into liquid water when warm sunshine hits!' },
+  { word: 'GEM', theme: 'Nature', clue: 'A rare precious mineral crystal cut and polished', partOfSpeech: 'noun', definition: 'A precious stone valued for beauty, rarity, and luster.', exampleSentence: 'The sparkling emerald gem glowed under the light.', kidHint: 'Rubies, sapphires, and diamonds are examples!' },
+  { word: 'NUT', theme: 'Nature', clue: 'A hard-shelled dry seed from forest trees', partOfSpeech: 'noun', definition: 'A fruit consisting of a hard shell enclosing an edible kernel.', exampleSentence: 'A squirrel buried an acorn nut beneath the tree roots.', kidHint: 'Forest critters store these for chilly winters!' }
 ];
 
+// 4-LETTER WORDS (Text clues without visual giveaways)
 export const CURATED_WORDS_4: CuratedWordItem[] = [
-  // Animals
-  { word: 'LION', theme: 'Animals', clue: 'King of savannah with a grand mane', clueIcon: '🦁', partOfSpeech: 'noun', definition: 'A large, powerful cat that lives in family prides.', exampleSentence: 'The majestic lion rested beneath the shady acacia.', kidHint: 'Has an impressive roar heard miles away!' },
-  { word: 'BEAR', theme: 'Animals', clue: 'Fuzzy mammal loving berries and honey', clueIcon: '🐻', partOfSpeech: 'noun', definition: 'A heavy mammal with thick fur, claws, and sharp senses.', exampleSentence: 'The brown bear fished for salmon in the river.', kidHint: 'Snuggles in a den for winter hibernation!' },
-  { word: 'WOLF', theme: 'Animals', clue: 'Wild canine howling at full moon', clueIcon: '🐺', partOfSpeech: 'noun', definition: 'A wild canine that hunts and travels in loyal packs.', exampleSentence: 'A gray wolf howled from the rocky cliff top.', kidHint: 'Communicates across great distances by howling!' },
-  { word: 'DEER', theme: 'Animals', clue: 'Graceful forest grazer with antlers', clueIcon: '🦌', partOfSpeech: 'noun', definition: 'A hoofed forest animal whose males grow antlers.', exampleSentence: 'A shy deer nibbled ferns along the quiet trail.', kidHint: 'Moves silently on light, swift hooves!' },
-  { word: 'FROG', theme: 'Animals', clue: 'Bouncy green amphibian in ponds', clueIcon: '🐸', partOfSpeech: 'noun', definition: 'A tailless amphibian with long hind legs for leaping.', exampleSentence: 'The green frog leaped from lily pad to lily pad.', kidHint: 'Starts life as a swimming tadpole!' },
-  { word: 'DUCK', theme: 'Animals', clue: 'Water bird with webbed paddle feet', clueIcon: '🦆', partOfSpeech: 'noun', definition: 'A swimming water bird with a broad bill and webbed feet.', exampleSentence: 'A family of ducks glided across the pond.', kidHint: 'Has waterproof feathers and says quack!' },
-  { word: 'BIRD', theme: 'Animals', clue: 'Winged creature singing in trees', clueIcon: '🐦', partOfSpeech: 'noun', definition: 'A warm-blooded feathered vertebrate with wings.', exampleSentence: 'A bright bluebird sang sweetly at dawn.', kidHint: 'Builds cozy nests high in branches!' },
-  { word: 'FISH', theme: 'Animals', clue: 'Scaly swimmer breathing with gills', clueIcon: '🐟', partOfSpeech: 'noun', definition: 'A limbless cold-blooded animal with gills and fins.', exampleSentence: 'A school of colorful fish swam over the coral.', kidHint: 'Swims gracefully underwater without lungs!' },
-  // Nature & Flora
-  { word: 'TREE', theme: 'Nature', clue: 'Tall woody plant with leafy branches', clueIcon: '🌳', partOfSpeech: 'noun', definition: 'A perennial plant with a woody trunk and crown of leaves.', exampleSentence: 'We built a birdhouse in the big oak tree.', kidHint: 'Provides oxygen, shade, and home for critters!' },
-  { word: 'LEAF', theme: 'Nature', clue: 'Flat green plant organ catching sun', clueIcon: '🍃', partOfSpeech: 'noun', definition: 'A green flattened structure of a plant making food from sun.', exampleSentence: 'A glossy green leaf caught droplets of dew.', kidHint: 'Turns fiery red and yellow in autumn!' },
-  { word: 'ROOT', theme: 'Nature', clue: 'Underground anchor drinking soil water', clueIcon: '🌱', partOfSpeech: 'noun', definition: 'The underground part of a plant that absorbs nutrients.', exampleSentence: 'Deep roots held the sturdy palm in the storm.', kidHint: 'Hidden beneath the ground feeding the plant!' },
-  { word: 'SEED', theme: 'Nature', clue: 'Small grain that sprouts into a plant', clueIcon: '🌰', partOfSpeech: 'noun', definition: 'A flowering plant unit capable of sprouting into new life.', exampleSentence: 'Maya planted a sunflower seed in the garden pot.', kidHint: 'Add water and sunshine to watch it sprout!' },
-  { word: 'ROSE', theme: 'Nature', clue: 'Fragrant flower with velvety petals', clueIcon: '🌹', partOfSpeech: 'noun', definition: 'A prickly bush with beautiful sweet-smelling blossoms.', exampleSentence: 'The crimson rose bloomed in the garden corner.', kidHint: 'Has soft petals and protective thorns!' },
-  { word: 'FERN', theme: 'Nature', clue: 'Feathery green forest floor plant', clueIcon: '🌿', partOfSpeech: 'noun', definition: 'A flowerless plant with feathery fronds thriving in shade.', exampleSentence: 'Lush ferns lined the misty forest path.', kidHint: 'One of Earth’s oldest green plants!' },
-  // Atmosphere & Travel
-  { word: 'WIND', theme: 'Weather', clue: 'Moving breeze rustling tree leaves', clueIcon: '💨', partOfSpeech: 'noun', definition: 'The natural movement of air across the earth.', exampleSentence: 'The playful wind sent the kite soaring high.', kidHint: 'You feel it cooling your cheeks!' },
-  { word: 'RAIN', theme: 'Weather', clue: 'Water drops falling from clouds', clueIcon: '🌧️', partOfSpeech: 'noun', definition: 'Condensed atmospheric moisture falling in drops.', exampleSentence: 'Rain created glistening puddles for splashing.', kidHint: 'Brings rainbows when sunlight shines through!' },
-  { word: 'SNOW', theme: 'Weather', clue: 'Frozen white crystalline ice flakes', clueIcon: '❄️', partOfSpeech: 'noun', definition: 'Frozen atmospheric vapor falling as soft white crystals.', exampleSentence: 'We built a snowman in the fresh powdery snow.', kidHint: 'Every single snowflake has a unique pattern!' },
-  { word: 'MIST', theme: 'Weather', clue: 'Low quiet vapor hovering near grass', clueIcon: '🌫️', partOfSpeech: 'noun', definition: 'Tiny water droplets suspended in air near the earth.', exampleSentence: 'A silvery mist covered the quiet morning pond.', kidHint: 'Gentle moisture in cool mornings!' },
-  { word: 'ECHO', theme: 'Sound', clue: 'Sound bouncing back from a canyon', clueIcon: '🗣️', partOfSpeech: 'noun', definition: 'The reflection of sound waves back from a surface.', exampleSentence: 'Her shout produced a clear echo across the canyon.', kidHint: 'You call out and it answers right back!' },
-  { word: 'DUSK', theme: 'Sky', clue: 'Evening twilight just before dark', clueIcon: '🌆', partOfSpeech: 'noun', definition: 'The darker period of twilight before nightfall.', exampleSentence: 'Fireflies began dancing as dusk arrived.', kidHint: 'When day waves goodbye to night!' },
-  { word: 'DAWN', theme: 'Sky', clue: 'First golden light of the new morning', clueIcon: '🌅', partOfSpeech: 'noun', definition: 'The very first appearance of daylight in the east.', exampleSentence: 'Birds chirped merrily at the crack of dawn.', kidHint: 'The fresh start of an exciting new day!' },
-  { word: 'PATH', theme: 'Journey', clue: 'Worn trail guided through the woods', clueIcon: '🛤️', partOfSpeech: 'noun', definition: 'A track laid down or beaten by footsteps.', exampleSentence: 'We followed the cobblestone path to the pond.', kidHint: 'Guides hikers on their adventures!' },
-  { word: 'TREK', theme: 'Journey', clue: 'Long adventurous journey on foot', clueIcon: '🥾', partOfSpeech: 'noun', definition: 'An arduous or exciting journey made on foot.', exampleSentence: 'Our mountain trek led to a breathtaking view.', kidHint: 'Lacing up your boots for a great walk!' },
-  { word: 'CAMP', theme: 'Journey', clue: 'Cozy outdoor shelter with tents', clueIcon: '⛺', partOfSpeech: 'noun', definition: 'A campsite with tents where travelers sleep outdoors.', exampleSentence: 'We toasted marshmallows at the forest camp.', kidHint: 'Sleeping under starlight in a tent!' },
-  { word: 'HIKE', theme: 'Journey', clue: 'Vigorous walk along country trails', clueIcon: '🌲', partOfSpeech: 'noun', definition: 'A long invigorating walk for pleasure or exercise.', exampleSentence: 'We packed fruit and water for our nature hike.', kidHint: 'Exploring woods and climbing hills!' },
-  { word: 'BOAT', theme: 'Water', clue: 'Watercraft gliding over gentle waves', clueIcon: '⛵', partOfSpeech: 'noun', definition: 'A vessel designed for navigating on water.', exampleSentence: 'The wooden boat sailed smoothly across the bay.', kidHint: 'Floats on water and carries passengers!' },
-  { word: 'SAIL', theme: 'Water', clue: 'Fabric sheet catching ocean wind', clueIcon: '🧭', partOfSpeech: 'noun', definition: 'A canvas sheet that catches wind to propel a vessel.', exampleSentence: 'The sailor raised the crisp white sail.', kidHint: 'Puffs up with wind to push a boat forward!' },
-  { word: 'DOCK', theme: 'Water', clue: 'Wooden pier where boats tie up', clueIcon: '⚓', partOfSpeech: 'noun', definition: 'A wooden platform along the shoreline for vessels.', exampleSentence: 'We secured the kayak to the wooden dock.', kidHint: 'Where boats take a rest near the shore!' },
-  { word: 'WAVE', theme: 'Water', clue: 'Curling ridge of ocean water rolling in', clueIcon: '🌊', partOfSpeech: 'noun', definition: 'A rolling crest of water moving across the sea surface.', exampleSentence: 'Surfers rode the crest of the turquoise wave.', kidHint: 'Rolls onto the beach and fizzes with foam!' }
+  { word: 'LION', theme: 'Animals', clue: 'Majestic savannah predator known as king of beasts', partOfSpeech: 'noun', definition: 'A large feline carnivore of Africa living in family prides.', exampleSentence: 'The golden lion rested beneath the shady acacia.', kidHint: 'Has an imposing golden mane and a mighty roar!' },
+  { word: 'BEAR', theme: 'Animals', clue: 'Heavy forest mammal with thick fur that loves honey', partOfSpeech: 'noun', definition: 'A large robust mammal with strong claws and sharp senses.', exampleSentence: 'The brown bear fished for salmon in the rushing stream.', kidHint: 'Hibernates in a cozy den throughout freezing winter!' },
+  { word: 'WOLF', theme: 'Animals', clue: 'Wild canine that travels and hunts in cooperative packs', partOfSpeech: 'noun', definition: 'A predatory wild canine that communicates by howling.', exampleSentence: 'A gray wolf howled from the moonlit ridge.', kidHint: 'Can communicate with packmates across miles!' },
+  { word: 'DEER', theme: 'Animals', clue: 'Graceful forest grazer whose males grow branching antlers', partOfSpeech: 'noun', definition: 'A hoofed ruminant mammal known for swift, nimble movement.', exampleSentence: 'A gentle deer stepped softly through the quiet moss.', kidHint: 'Has light hooves and leaps over fallen branches!' },
+  { word: 'FROG', theme: 'Animals', clue: 'Amphibian with powerful back legs for leaping into ponds', partOfSpeech: 'noun', definition: 'A tailless moist-skinned amphibian with webbed feet.', exampleSentence: 'The green frog hopped from one lily pad to another.', kidHint: 'Starts life swimming as a tiny tadpole!' },
+  { word: 'BIRD', theme: 'Animals', clue: 'Feathered creature with wings that sings at daybreak', partOfSpeech: 'noun', definition: 'A warm-blooded egg-laying vertebrate with feathers and wings.', exampleSentence: 'A robin perched on a high branch and sang a sweet melody.', kidHint: 'Constructs cozy woven nests to protect its eggs!' },
+  { word: 'FISH', theme: 'Animals', clue: 'Scaly aquatic animal that breathes oxygen through gills', partOfSpeech: 'noun', definition: 'A limbless cold-blooded creature living underwater.', exampleSentence: 'A school of silvery fish darted through the reef.', kidHint: 'Uses streamlined fins to navigate underwater currents!' },
+  { word: 'TREE', theme: 'Nature', clue: 'Perennial woody plant with a tall trunk and leafy canopy', partOfSpeech: 'noun', definition: 'A tall plant with an elongated wooden stem and branches.', exampleSentence: 'The ancient cedar tree stood tall for two centuries.', kidHint: 'Provides fresh oxygen, shade, and woodland homes!' },
+  { word: 'LEAF', theme: 'Nature', clue: 'Green foliage blade that absorbs sunlight for photosynthesis', partOfSpeech: 'noun', definition: 'A flat green organ of a plant that captures light.', exampleSentence: 'A glossy green leaf caught early morning raindrops.', kidHint: 'Transforms golden and crimson as seasons change!' },
+  { word: 'ROOT', theme: 'Nature', clue: 'Underground anchor that draws moisture from the soil', partOfSpeech: 'noun', definition: 'The descending axis of a plant absorbing water and minerals.', exampleSentence: 'Strong roots kept the tree upright during the heavy storm.', kidHint: 'Spreads silently beneath the ground to feed the plant!' },
+  { word: 'SEED', theme: 'Nature', clue: 'Small grain capable of germinating into a full plant', partOfSpeech: 'noun', definition: 'The reproductive unit of a flowering plant.', exampleSentence: 'The farmer planted sunflower seeds in fertile soil.', kidHint: 'Needs only soil, water, and warm sunlight to sprout!' },
+  { word: 'WIND', theme: 'Weather', clue: 'Natural rushing current of air sweeping across the landscape', partOfSpeech: 'noun', definition: 'The perceptible natural movement of the air.', exampleSentence: 'A crisp autumn wind swept dried leaves across the meadow.', kidHint: 'Invisible, but you can feel it and see branches sway!' },
+  { word: 'RAIN', theme: 'Weather', clue: 'Liquid water droplets falling from heavy gray clouds', partOfSpeech: 'noun', definition: 'Condensed atmospheric moisture that descends in drops.', exampleSentence: 'Gentle rain watered the thirsty island gardens.', kidHint: 'Brings vibrant rainbows when sunshine breaks through!' },
+  { word: 'SNOW', theme: 'Weather', clue: 'Precipitation falling as delicate white frozen crystals', partOfSpeech: 'noun', definition: 'Atmospheric water vapor frozen into hexagonal ice crystals.', exampleSentence: 'Fresh powdery snow blanketed the mountain slopes.', kidHint: 'No two individual snowflakes have the exact same shape!' },
+  { word: 'MIST', theme: 'Weather', clue: 'Fine haze of water vapor hanging low over water or fields', partOfSpeech: 'noun', definition: 'A cloud of tiny water droplets suspended near the ground.', exampleSentence: 'A tranquil silvery mist floated above the lake at dawn.', kidHint: 'Like walking through a cool, silent cloud!' },
+  { word: 'ECHO', theme: 'Sound', clue: 'Sound wave that reflects and repeats back from distant walls', partOfSpeech: 'noun', definition: 'A sound caused by the reflection of sound waves.', exampleSentence: 'Her shout produced a clear repeating echo across the valley.', kidHint: 'You call out a word and hear it bounce back!' },
+  { word: 'DUSK', theme: 'Sky', clue: 'The dim twilight hour between sunset and complete dark', partOfSpeech: 'noun', definition: 'The darker period of twilight just before nightfall.', exampleSentence: 'Fireflies began to glow warmly as dusk approached.', kidHint: 'The golden transition from daytime to starry night!' },
+  { word: 'DAWN', theme: 'Sky', clue: 'The very first glimmer of light appearing before sunrise', partOfSpeech: 'noun', definition: 'The first appearance of daylight in the eastern sky.', exampleSentence: 'Roosters announced the arrival of dawn across the valley.', kidHint: 'Marks the fresh, bright start of a brand new day!' },
+  { word: 'PATH', theme: 'Travel', clue: 'A worn track trodden down by travelers through nature', partOfSpeech: 'noun', definition: 'A route or trail formed by the passage of people or animals.', exampleSentence: 'We walked along the stone path through the pine woods.', kidHint: 'Guides exploratory hikers through wilderness trails!' },
+  { word: 'TREK', theme: 'Travel', clue: 'An arduous long-distance expedition undertaken on foot', partOfSpeech: 'noun', definition: 'A challenging, adventurous journey on foot over rugged land.', exampleSentence: 'The mountain trek rewarded the hikers with a panoramic view.', kidHint: 'Lacing up sturdy boots for an outdoor expedition!' },
+  { word: 'CAMP', theme: 'Travel', clue: 'Outdoor shelter where adventurers sleep in cozy tents', partOfSpeech: 'noun', definition: 'A place with tents or huts where travelers sleep outdoors.', exampleSentence: 'We gathered around the fire at our peaceful mountain camp.', kidHint: 'Sleeping under twinkling stars with a warm sleeping bag!' },
+  { word: 'HIKE', theme: 'Travel', clue: 'An invigorating cross-country walk along scenic trails', partOfSpeech: 'noun', definition: 'A long walk through nature taken for pleasure or exercise.', exampleSentence: 'They packed trail mix and canteens for an afternoon hike.', kidHint: 'Climbing scenic trails to reach breathtaking summits!' },
+  { word: 'BOAT', theme: 'Water', clue: 'Small watercraft designed for traveling on lakes and rivers', partOfSpeech: 'noun', definition: 'A vessel for traveling on water propelled by oars, sails, or motor.', exampleSentence: 'The wooden boat floated serenely across the harbor.', kidHint: 'Keeps voyagers dry while gliding across water!' },
+  { word: 'SAIL', theme: 'Water', clue: 'Large fabric sheet spread to harness ocean breezes', partOfSpeech: 'noun', definition: 'A piece of heavy canvas that catches wind to move a boat.', exampleSentence: 'The mariner hoisted the white sail to catch the wind.', kidHint: 'Billows full of wind to propel ships across oceans!' },
+  { word: 'WAVE', theme: 'Water', clue: 'Rolling ridge of water curling and breaking near the shore', partOfSpeech: 'noun', definition: 'A moving ridge or swell on the surface of water.', exampleSentence: 'Surfers glided along the crest of the turquoise wave.', kidHint: 'Rushes up the beach and leaves bubbly sea foam!' }
 ];
 
+// 5-LETTER WORDS (Text clues without visual giveaways)
 export const CURATED_WORDS_5: CuratedWordItem[] = [
-  { word: 'OCEAN', theme: 'Ocean', clue: 'Vast continuous body of salt water', clueIcon: '🌊', partOfSpeech: 'noun', definition: 'The huge body of saltwater that covers most of Earth.', exampleSentence: 'Whales migrate across the Pacific Ocean.', kidHint: 'Earth’s largest natural water wonderland!' },
-  { word: 'CORAL', theme: 'Ocean', clue: 'Vibrant living reef built by tiny polyps', clueIcon: '🪸', partOfSpeech: 'noun', definition: 'Marine invertebrates that build colorful calcium reefs.', exampleSentence: 'Clownfish hid safely in the purple coral.', kidHint: 'Forms vibrant underwater cities for fish!' },
-  { word: 'BEACH', theme: 'Ocean', clue: 'Sandy shore where waves meet land', clueIcon: '🏖️', partOfSpeech: 'noun', definition: 'A sandy or pebbled strip of land along the shoreline.', exampleSentence: 'We built a tall sandcastle on the sunny beach.', kidHint: 'Full of shells, sandcastles, and sunshine!' },
-  { word: 'DRIFT', theme: 'Ocean', clue: 'Floating gently with water currents', clueIcon: '🪵', partOfSpeech: 'verb', definition: 'To be carried slowly along by a current of water or air.', exampleSentence: 'A piece of driftwood drifted calmly to the shore.', kidHint: 'Bobbing gently wherever the current goes!' },
-  { word: 'TIGER', theme: 'Wild', clue: 'Striped jungle cat with amber eyes', clueIcon: '🐅', partOfSpeech: 'noun', definition: 'A large wild cat with a reddish-orange coat and dark stripes.', exampleSentence: 'The tiger crept silently through the bamboo grove.', kidHint: 'Strong swimmer with unique striped coat!' },
-  { word: 'EAGLE', theme: 'Wild', clue: 'Majestic bird soaring high in the sky', clueIcon: '🦅', partOfSpeech: 'noun', definition: 'A large bird of prey with keen eyesight and broad wings.', exampleSentence: 'A golden eagle soared above the mountain peaks.', kidHint: 'Can spot tiny fish from high up in clouds!' },
-  { word: 'PANDA', theme: 'Wild', clue: 'Black and white bear munching bamboo', clueIcon: '🐼', partOfSpeech: 'noun', definition: 'A large bear with distinctive black-and-white markings.', exampleSentence: 'The cheerful panda crunched on fresh bamboo shoots.', kidHint: 'Adores eating crisp bamboo all day long!' },
-  { word: 'OTTER', theme: 'Wild', clue: 'Playful water mammal floating on back', clueIcon: '🦦', partOfSpeech: 'noun', definition: 'A playful aquatic mammal with dense fur and webbed feet.', exampleSentence: 'The sea otter held paws with a friend while napping.', kidHint: 'Holds hands with friends so they do not drift away!' }
+  { word: 'OCEAN', theme: 'Ocean', clue: 'Vast continuous body of salt water covering most of Earth', partOfSpeech: 'noun', definition: 'The massive interconnected body of saltwater dividing continents.', exampleSentence: 'Blue whales migrate across the vast Pacific Ocean.', kidHint: 'Earth’s largest natural biome containing millions of species!' },
+  { word: 'CORAL', theme: 'Ocean', clue: 'Vibrant undersea reef structure built by tiny marine polyps', partOfSpeech: 'noun', definition: 'A hard stony substance secreted by marine animals forming reefs.', exampleSentence: 'Clownfish swam among the branching purple coral.', kidHint: 'Forms colorful living underwater kingdoms for sea creatures!' },
+  { word: 'BEACH', theme: 'Ocean', clue: 'Pebbled or sandy expanse of coastline where water meets land', partOfSpeech: 'noun', definition: 'A sandy or gravelly shore along an ocean, sea, or lake.', exampleSentence: 'We walked barefoot along the warm, powdery beach.', kidHint: 'Where seashells wash up and sandcastles are built!' },
+  { word: 'DRIFT', theme: 'Ocean', clue: 'To be carried slowly along by ocean currents or breezes', partOfSpeech: 'verb', definition: 'To be borne along by currents without intentional steering.', exampleSentence: 'Polished driftwood drifted gently toward the shore.', kidHint: 'Floating effortlessly wherever the current leads!' },
+  { word: 'TIGER', theme: 'Animals', clue: 'Solitary striped big cat that stalks silently through jungles', partOfSpeech: 'noun', definition: 'A large carnivorous wild cat with a reddish coat and dark stripes.', exampleSentence: 'The magnificent tiger moved silently through tall grasses.', kidHint: 'Has distinctive black stripes and is a powerful swimmer!' },
+  { word: 'EAGLE', theme: 'Animals', clue: 'Majestic bird of prey with razor eyesight soaring high', partOfSpeech: 'noun', definition: 'A large bird of prey with massive hooked bill and broad wings.', exampleSentence: 'A golden eagle circled high above the rocky cliffs.', kidHint: 'Can spot tiny prey on the ground from high up in the clouds!' },
+  { word: 'PANDA', theme: 'Animals', clue: 'Beloved black-and-white bear that feeds almost exclusively on bamboo', partOfSpeech: 'noun', definition: 'A large bear-like mammal with characteristic markings.', exampleSentence: 'The gentle panda crunched happily on fresh bamboo stalks.', kidHint: 'Spends up to twelve hours a day munching bamboo!' },
+  { word: 'OTTER', theme: 'Animals', clue: 'Playful aquatic mammal that floats on its back in rivers', partOfSpeech: 'noun', definition: 'A semiaquatic mammal with dense fur, webbed feet, and a long tail.', exampleSentence: 'The river otter cracked a clam shell while floating on its back.', kidHint: 'Holds hands with friends so they do not drift apart!' },
+  { word: 'SHARK', theme: 'Animals', clue: 'Predatory marine fish with cartilaginous skeleton and dorsal fin', partOfSpeech: 'noun', definition: 'A swift predatory fish with multiple rows of sharp teeth.', exampleSentence: 'The reef shark glided smoothly through the blue lagoon.', kidHint: 'Has been swimming in earth’s oceans since before dinosaurs!' },
+  { word: 'WHALE', theme: 'Animals', clue: 'Enormous marine mammal that surfaces to breathe through a blowhole', partOfSpeech: 'noun', definition: 'A very large aquatic mammal with a streamlined hairless body.', exampleSentence: 'The blue whale sang deep resonant melodies through the deep.', kidHint: 'The blue whale is the largest creature ever known to live on earth!' },
+  { word: 'HORSE', theme: 'Animals', clue: 'Noble hoofed mammal known for galloping swiftness and flowing mane', partOfSpeech: 'noun', definition: 'A domesticated four-legged mammal with flowing mane and tail.', exampleSentence: 'The wild horse galloped freely across the open plains.', kidHint: 'Moves with four distinct gaits: walk, trot, canter, and gallop!' },
+  { word: 'ZEBRA', theme: 'Animals', clue: 'Wild African equine famous for bold black-and-white stripes', partOfSpeech: 'noun', definition: 'An African wild horse with characteristic black-and-white stripes.', exampleSentence: 'A herd of zebras grazed peacefully across the grasslands.', kidHint: 'No two zebras share the exact same pattern of stripes!' },
+  { word: 'CLOUD', theme: 'Weather', clue: 'Visible mass of condensed water vapor floating in the sky', partOfSpeech: 'noun', definition: 'A collection of tiny water droplets or ice crystals floating overhead.', exampleSentence: 'A fluffy cumulus cloud drifted beneath the bright sun.', kidHint: 'Can bring shade, drizzle, or dramatic thunder!' },
+  { word: 'STORM', theme: 'Weather', clue: 'Violent atmospheric disturbance with strong winds, rain, or thunder', partOfSpeech: 'noun', definition: 'A violent weather condition with heavy wind, precipitation, or lightning.', exampleSentence: 'The thunderous storm rattled the wooden window frames.', kidHint: 'Brings booming thunder and flashes of bright lightning!' },
+  { word: 'FROST', theme: 'Weather', clue: 'Delicate coating of white ice crystals formed on cold surfaces', partOfSpeech: 'noun', definition: 'A deposit of small white ice crystals formed on cold objects.', exampleSentence: 'Sparkling frost painted intricate patterns on the window pane.', kidHint: 'Appears on grass and car windows on freezing mornings!' },
+  { word: 'FLAME', theme: 'Nature', clue: 'Glowing body of burning gas radiating heat and flickering light', partOfSpeech: 'noun', definition: 'The visible, glowing gaseous part of a fire.', exampleSentence: 'A gentle candle flame flickered in the quiet evening.', kidHint: 'Provides warmth, cooks food, and lights dark rooms!' },
+  { word: 'SPARK', theme: 'Nature', clue: 'Tiny glowing ember of fire ignited by striking flint or steel', partOfSpeech: 'noun', definition: 'A small fiery particle thrown off from a fire or electrical discharge.', exampleSentence: 'A bright spark leaped from the campfire logs.', kidHint: 'Can ignite a roaring campfire with dried kindling!' },
+  { word: 'BLOOM', theme: 'Nature', clue: 'The open flower of a plant bursting into colorful blossom', partOfSpeech: 'noun', definition: 'The state of a plant when its colorful flowers are open.', exampleSentence: 'The orchid burst into radiant purple bloom.', kidHint: 'Springtime brings millions of flowers into full bloom!' },
+  { word: 'PLANT', theme: 'Nature', clue: 'Living organism absorbing nutrients through roots and green leaves', partOfSpeech: 'noun', definition: 'A photosynthetic organism possessing cellulose cell walls.', exampleSentence: 'We watered the potted tomato plant on the sunny porch.', kidHint: 'Transforms water, soil, and sunlight into oxygen!' },
+  { word: 'TRAIL', theme: 'Travel', clue: 'A marked wilderness footpath winding through forests and peaks', partOfSpeech: 'noun', definition: 'A marked path through a forest, mountain, or wild country.', exampleSentence: 'Hikers followed the winding dirt trail up the mountain.', kidHint: 'Follow trail markers to discover scenic viewpoints!' },
+  { word: 'RIVER', theme: 'Nature', clue: 'Large natural stream of fresh water flowing toward the sea', partOfSpeech: 'noun', definition: 'A flowing body of water moving across land into an ocean or lake.', exampleSentence: 'The winding river flowed steadily between mossy banks.', kidHint: 'Carries fresh rainwater from mountains down to the sea!' },
+  { word: 'STONE', theme: 'Nature', clue: 'Hard solid mineral matter found in rocks and riverbeds', partOfSpeech: 'noun', definition: 'Hard solid non-metallic mineral matter of which rock is made.', exampleSentence: 'Smooth skipping stones lined the shallow riverbank.', kidHint: 'Rivers tumble stones until they become super smooth!' },
+  { word: 'PEARL', theme: 'Treasure', clue: 'Lustrous precious sphere formed inside the shell of an oyster', partOfSpeech: 'noun', definition: 'A hard, glistening spherical mass formed within the shell of a mollusk.', exampleSentence: 'The diver discovered a radiant white pearl inside the oyster.', kidHint: 'Formed naturally as a defense against grains of sand!' },
+  { word: 'MAGIC', theme: 'Fantasy', clue: 'The mysterious art of using wondrous forces to produce marvels', partOfSpeech: 'noun', definition: 'The power of influencing events using mysterious or supernatural forces.', exampleSentence: 'The wizard cast a spell that sparkled with golden magic.', kidHint: 'Seen in wondrous fairy tales, spells, and wizards!' },
+  { word: 'CHIME', theme: 'Music', clue: 'Clear, melodious bell sound ringing with a resonant chime', partOfSpeech: 'noun', definition: 'A melodious ringing sound produced by bells or chimes.', exampleSentence: 'Bamboo wind chimes chimed softly in the garden breeze.', kidHint: 'Hangs on porches and sings whenever the wind blows!' },
+  { word: 'FLUTE', theme: 'Music', clue: 'Slender woodwind instrument played by blowing across an embouchure', partOfSpeech: 'noun', definition: 'A high-pitched woodwind instrument producing clear notes.', exampleSentence: 'The musician played a soaring silver melody on the flute.', kidHint: 'One of humanity’s oldest musical instruments!' },
+  { word: 'CROWN', theme: 'Treasure', clue: 'Ornamental jeweled headdress worn by royalty as a symbol of honor', partOfSpeech: 'noun', definition: 'A circular ornamental headdress worn by monarchs.', exampleSentence: 'The regal golden crown was set with rubies and sapphires.', kidHint: 'Worn by kings and queens atop their heads!' },
+  { word: 'SWORD', theme: 'Adventure', clue: 'Classic bladed steel weapon with a hilt used by valiant knights', partOfSpeech: 'noun', definition: 'A weapon with a long metal blade and a handle with a guard.', exampleSentence: 'The brave knight drew her gleaming steel sword.', kidHint: 'Legendary swords include King Arthur’s Excalibur!' },
+  { word: 'BRAVE', theme: 'Character', clue: 'Ready to face danger or difficulty with courage and heart', partOfSpeech: 'adjective', definition: 'Possessing or exhibiting mental or moral strength; courageous.', exampleSentence: 'The brave explorer ventured into the uncharted cavern.', kidHint: 'Standing up with courage even when things seem scary!' },
+  { word: 'SWIFT', theme: 'Character', clue: 'Moving or capable of moving with immense speed and agility', partOfSpeech: 'adjective', definition: 'Happening quickly or capable of moving with great velocity.', exampleSentence: 'The swift cheetah sprinted across the golden savanna.', kidHint: 'Fast as lightning and nimble on its feet!' }
 ];
 
 export class ProceduralPuzzleGenerator {
   /**
-   * Generates a fully verified, solvable puzzle for a given UTC date and division.
+   * Generates a fully verified, solvable puzzle on demand.
+   * Can be called whenever a challenge is completed to give out fresh words immediately!
    */
-  public static generateDailyPuzzle(dateString: string, division: 'Sprout' | 'Explorer' | 'Builder'): Puzzle {
-    const seed = hashStringToSeed(`${dateString}:${division}:v2`);
+  public static generateChallengePuzzle(level: number, wordLength: 3 | 4 | 5): Puzzle {
+    const seed = hashStringToSeed(`level:${level}:len:${wordLength}:salt7`);
     const prng = new SeededPRNG(seed);
 
-    let rows = 3;
-    let columns = 3;
-    let pool = CURATED_WORDS_3;
-    let targetSwapCount = 2;
-    let spatialBand: 1 | 2 | 3 | 4 = 1;
+    let rows: number;
+    let columns = wordLength;
+    let pool: CuratedWordItem[];
+    let targetSwapCount: number;
+    let spatialBand: 1 | 2 | 3 | 4;
 
-    if (division === 'Explorer') {
+    if (wordLength === 3) {
+      rows = 3;
+      pool = CURATED_WORDS_3;
+      targetSwapCount = prng.nextInt(3, 4); // 3 to 4 swaps for real challenge
+      spatialBand = 1;
+    } else if (wordLength === 4) {
       rows = 4;
-      columns = 4;
       pool = CURATED_WORDS_4;
-      targetSwapCount = 3;
+      targetSwapCount = prng.nextInt(5, 7); // 5 to 7 cross-row swaps
       spatialBand = 2;
-    } else if (division === 'Builder') {
+    } else {
+      // 5-letter words: 4 rows of 5 letters (20 tiles)
       rows = 4;
-      columns = 4;
-      pool = CURATED_WORDS_4;
-      targetSwapCount = 4;
-      spatialBand = 3;
+      columns = 5;
+      pool = CURATED_WORDS_5;
+      targetSwapCount = prng.nextInt(6, 8); // 6 to 8 cross-row swaps for genuine challenge
+      spatialBand = 4;
     }
 
-    // Pick unique target words
+    // Pick distinct target words
     const shuffledPool = prng.shuffle(pool);
     const selectedItems = shuffledPool.slice(0, rows);
 
     const targets = selectedItems.map(item => item.word);
-    const clues = selectedItems.map(item => item.clue);
-    const clueIcons = selectedItems.map(item => item.clueIcon);
+    const clues = selectedItems.map(item => item.clue); // Text clues only — NO giveaway icons!
     const definitions: WordDefinition[] = selectedItems.map(item => ({
       word: item.word,
       partOfSpeech: item.partOfSpeech,
@@ -175,22 +188,17 @@ export class ProceduralPuzzleGenerator {
       kidHint: item.kidHint
     }));
 
-    // Generate Solved Letters
     const solvedLetters = targets.join('').split('');
-    const totalTiles = rows * columns;
 
     // Scramble: apply K legal cross-row swaps
-    // We try several scramble seeds until we ensure:
-    // 1. No row is already solved at start
-    // 2. Exact reverse solution is recorded
     let bestScramble: { initialLetters: string[]; solutionSwaps: [number, number][] } | null = null;
 
-    for (let attempt = 0; attempt < 50; attempt++) {
+    for (let attempt = 0; attempt < 60; attempt++) {
       const working = [...solvedLetters];
       const recordedSwaps: [number, number][] = [];
 
       for (let s = 0; s < targetSwapCount; s++) {
-        // Pick row A and row B (different rows)
+        // Pick row A and row B (different rows to guarantee cross-row distribution)
         const rowA = prng.nextInt(0, rows - 1);
         let rowB = prng.nextInt(0, rows - 1);
         if (rowB === rowA) {
@@ -203,18 +211,17 @@ export class ProceduralPuzzleGenerator {
         const idxA = rowA * columns + colA;
         const idxB = rowB * columns + colB;
 
-        // Ensure we are swapping different letters
+        // Disallow swapping identical letters so every swap is a real move
         if (working[idxA] !== working[idxB]) {
           const tmp = working[idxA];
           working[idxA] = working[idxB];
           working[idxB] = tmp;
 
-          // The reverse solution swap is [idxA, idxB]
           recordedSwaps.unshift([idxA, idxB]);
         }
       }
 
-      // Check that NO row starts solved
+      // Verify that NO row accidentally starts completed
       let hasPrematureSolvedRow = false;
       for (let r = 0; r < rows; r++) {
         const rowWord = working.slice(r * columns, (r + 1) * columns).join('');
@@ -224,7 +231,7 @@ export class ProceduralPuzzleGenerator {
         }
       }
 
-      if (!hasPrematureSolvedRow && recordedSwaps.length >= 2) {
+      if (!hasPrematureSolvedRow && recordedSwaps.length >= 3) {
         bestScramble = {
           initialLetters: working,
           solutionSwaps: recordedSwaps
@@ -233,15 +240,15 @@ export class ProceduralPuzzleGenerator {
       }
     }
 
-    // Fallback if random attempts were unlucky: deterministic alternating row swap
+    // Deterministic fallback if random sampling did not yield a non-matching start
     if (!bestScramble) {
       const working = [...solvedLetters];
-      const s1: [number, number] = [1, columns + 1];
+      const s1: [number, number] = [0, columns];
       const tmp = working[s1[0]];
       working[s1[0]] = working[s1[1]];
       working[s1[1]] = tmp;
 
-      const s2: [number, number] = [2, (rows - 1) * columns + 2];
+      const s2: [number, number] = [1, (rows - 1) * columns + 1];
       const tmp2 = working[s2[0]];
       working[s2[0]] = working[s2[1]];
       working[s2[1]] = tmp2;
@@ -256,15 +263,14 @@ export class ProceduralPuzzleGenerator {
     const maxMoves = minMoves + 3;
 
     return {
-      id: `daily-${dateString}-${division.toLowerCase()}`,
-      version: 2,
-      title: `${selectedItems[0].theme} Expedition`,
-      islandId: 'daily-expedition',
+      id: `puzzle-lvl-${level}-len-${wordLength}`,
+      version: 3,
+      title: `Level ${level} • ${wordLength}-Letter Challenge`,
+      islandId: `island-${wordLength}`,
       rows,
       columns,
       targets,
       clues,
-      clueIcons,
       definitions,
       initialLetters: bestScramble.initialLetters,
       initiallyLockedRows: [],
@@ -272,6 +278,26 @@ export class ProceduralPuzzleGenerator {
       spatialBand,
       vocabularyBand: spatialBand,
       comfortableMoveRange: [minMoves, maxMoves]
+    };
+  }
+
+  /**
+   * Deterministic daily puzzle generator seeded by UTC date string
+   */
+  public static generateDailyPuzzle(dateString: string, division: 'Sprout' | 'Explorer' | 'Builder'): Puzzle {
+    const seed = hashStringToSeed(`${dateString}:${division}:v3`);
+    const prng = new SeededPRNG(seed);
+    const dayNumber = Math.abs(seed) % 1000 + 1;
+
+    let len: 3 | 4 | 5 = 4;
+    if (division === 'Sprout') len = 3;
+    if (division === 'Builder') len = 5;
+
+    const puzzle = ProceduralPuzzleGenerator.generateChallengePuzzle(dayNumber, len);
+    return {
+      ...puzzle,
+      id: `daily-${dateString}-${division.toLowerCase()}`,
+      title: `${division} Daily Expedition (${dateString})`
     };
   }
 }

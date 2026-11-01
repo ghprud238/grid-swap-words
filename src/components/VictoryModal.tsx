@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, Star, ArrowRight, Flower2, Sparkles } from 'lucide-react';
+import { Trophy, Star, ArrowRight, Sparkles } from 'lucide-react';
 import { Puzzle, WordDefinition } from '../types/puzzle';
 import { GARDEN_DECORATIONS } from '../data/puzzles';
 
@@ -102,21 +102,22 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
           <div className="grid grid-cols-2 gap-1.5">
             {puzzle.targets.map((word, idx) => {
               const def = puzzle.definitions?.[idx];
-              const icon = puzzle.clueIcons?.[idx] || '📝';
 
               return (
                 <button
                   key={word}
                   type="button"
                   onClick={() => def && onExplainWord(def)}
-                  className="flex items-center space-x-2 p-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 transition text-left"
+                  className="flex items-center space-x-2 p-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 transition text-left"
                 >
-                  <span className="text-lg">{icon}</span>
-                  <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded shrink-0">
+                    Row {idx + 1}
+                  </span>
+                  <div className="overflow-hidden">
                     <span className="font-mono font-bold text-xs text-slate-800">{word}</span>
                     {def && (
                       <span className="block text-[9px] text-indigo-600 font-semibold">
-                        View Meaning →
+                        Meaning →
                       </span>
                     )}
                   </div>
@@ -131,10 +132,10 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
           <button
             type="button"
             onClick={onGoToGarden}
-            className="flex-1 py-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 hover:bg-emerald-100 font-bold text-emerald-900 text-xs shadow-sm transition flex items-center justify-center space-x-1.5"
+            className="flex-1 py-3 rounded-2xl border-2 border-indigo-200 bg-indigo-50 hover:bg-indigo-100 font-bold text-indigo-900 text-xs shadow-sm transition flex items-center justify-center space-x-1.5"
           >
-            <Flower2 size={16} />
-            <span>Visit Word Garden</span>
+            <Trophy size={16} className="text-amber-500" />
+            <span>Trophy Album</span>
           </button>
 
           <button
@@ -142,7 +143,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
             onClick={onNextPuzzle}
             className="flex-1 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-amber-950 font-display font-black text-xs shadow-md transition flex items-center justify-center space-x-1.5 border-b-2 border-amber-600"
           >
-            <span>Next Puzzle</span>
+            <span>Next Challenge</span>
             <ArrowRight size={16} />
           </button>
         </div>
