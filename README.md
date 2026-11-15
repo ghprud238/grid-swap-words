@@ -193,3 +193,11 @@ npm run build
 node verify.cjs
 ```
 Runs automated checks across all adventure and daily puzzles to guarantee 100% letter conservation, valid target words, and correct replayable swap solutions.
+
+---
+
+## 📚 Documentation
+
+- [Daily Development Notes](docs/DAILY_NOTES.md): Comprehensive daily engineering changelog, architecture notes, and progress logs.
+- [Intellectual Property & Originality Guide](docs/IP_AND_ORIGINALITY_GUIDE.md): Comparison against existing titles (e.g. *Waffle*), copyright idea vs. expression analysis, and branding assessment.
+
